@@ -91,14 +91,14 @@ See [training and cached decoding](examples/mixer.py) and the [GPU benchmark](be
 
 ## Experiments
 
-Follow the linked guides to prepare data and run shorter checks. The commands below train and evaluate SPARC with the full task budgets.
+Each command runs a full training and evaluation cycle. For time series, sequential images and Long Range Arena (LRA), prepare the data first using the linked guides.
 
 | Task | Train and evaluate |
 | --- | --- |
 | [POPGym](docs/ppo.md) | `python -m experiments.reproduce ppo --task repeatfirst` |
-| [Position-only control](docs/ppo.md) | `python -m experiments.reproduce ppo --task walker` |
-| [Time series and sequential images](docs/classification.md) | `python -m experiments.reproduce classification --data data/FordA.npz` |
-| [Long Range Arena](docs/lra.md) | `python -m experiments.reproduce lra --task image` |
+| [Brax control](docs/ppo.md) | `python -m experiments.reproduce ppo --task walker` |
+| [Classification](docs/classification.md) | `python -m experiments.reproduce classification --data data/FordA.npz` |
+| [LRA](docs/lra.md) | `python -m experiments.reproduce lra --task image` |
 
 Add `--resume` to continue from saved checkpoints in `runs/`. See [evaluation protocols](docs/evaluation.md) for default seeds and scoring.
 
