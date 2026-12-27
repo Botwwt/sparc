@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv*/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.ipynb_checkpoints/
+.env
+.DS_Store
+.triton/
+
+# Datasets, checkpoints and local tracking
+/data/
+/checkpoints/
+/runs/
+/wandb/
+*.pt
+*.pth
+*.safetensors

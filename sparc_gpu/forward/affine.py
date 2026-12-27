@@ -198,7 +198,7 @@ def sparc_affine_tile_scan(
     num_warps: int = 4,
     reset_first: bool = False,
 ):
-    from backward.affine import _SPARCAffineTileScan
+    from ..backward.affine import _SPARCAffineTileScan
     e = torch.exp(eta)
     c, s = torch.cos(delta), torch.sin(delta)
     nu = torch.exp(nu_log)

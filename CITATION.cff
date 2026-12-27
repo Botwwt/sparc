@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Please cite SPARC if you use this implementation."
+title: "SPARC: Shared Phase and Retention Control for Efficient Adaptive Spectral Recurrence"
+type: software
+authors:
+  - family-names: Wang
+    given-names: Wentao
+  - family-names: Zhong
+    given-names: Hengyu
+  - family-names: Jiang
+    given-names: Yunhan
+  - family-names: An
+    given-names: Jialiang
+  - family-names: Mao
+    given-names: Xutao
+  - family-names: Lu
+    given-names: Meng
+repository-code: "https://github.com/Botwwt/sparc"

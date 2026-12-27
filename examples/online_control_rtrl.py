@@ -1,12 +1,9 @@
-from pathlib import Path
-import sys
 import jax
 import jax.numpy as jnp
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from sparc import RTRLConfig, SPARCActorCritic, create_rtrl_state
 from sparc.training.rtrl import online_update
+
 
 def main():
     batch_size = 4
@@ -21,7 +18,9 @@ def main():
         continuous_actions=False,
     )
     carry = model.initial_carry(batch_size)
-    observations = jnp.zeros((batch_size, observation_size), jnp.float32)
+    observations = jax.random.normal(
+        jax.random.PRNGKey(1), (batch_size, observation_size)
+    )
     reset = jnp.zeros((batch_size,), jnp.bool_)
     variables = model.init(jax.random.PRNGKey(0), carry, observations, reset)
     state = create_rtrl_state(
@@ -40,9 +39,13 @@ def main():
         value_loss = jnp.mean((outputs["value"] - value_targets) ** 2)
         return policy_loss + 0.5 * value_loss
 
-    state, carry, loss = online_update(
-        state, carry, observations, reset, loss_function
-    )
+    for step in range(3):
+        observations = jax.random.normal(
+            jax.random.PRNGKey(step + 1), (batch_size, observation_size)
+        )
+        state, carry, loss = online_update(
+            state, carry, observations, reset, loss_function
+        )
     print({"loss": float(loss), "state_shape": carry[0].shape})
 
 

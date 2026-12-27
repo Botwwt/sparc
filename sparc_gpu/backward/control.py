@@ -5,7 +5,7 @@ import torch.nn.functional as F
 import triton
 import triton.language as tl
 from triton.language.extra import libdevice
-from forward.control import _latest_write_forward
+from ..forward.control import _latest_write_forward
 
 @triton.jit
 def _latest_write_backward(
@@ -268,7 +268,7 @@ def _sparc_fused_controller_backward(
     )
 
 
-from forward.control import (
+from ..forward.control import (
     _controller_partial,
     _controller_reduce,
     _formal_coordinate_forward,

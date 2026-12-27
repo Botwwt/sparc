@@ -1,7 +1,5 @@
 from __future__ import annotations
-import math
 import torch
-import torch.nn.functional as F
 import triton
 import triton.language as tl
 from triton.language.extra import libdevice
@@ -47,8 +45,11 @@ def _latest_sparc_decode(
     ).to(tl.float32))
     previous_r = tl.load(state_r + batch * modes + lane, mask=mode_mask, other=0.0)
     previous_i = tl.load(state_i + batch * modes + lane, mask=mode_mask, other=0.0)
-    new_r = ar * previous_r - ai * previous_i + gain * content_r
-    new_i = ai * previous_r + ar * previous_i + gain * content_i
+    # Match the write precision of the sequence kernel before the FP32 update.
+    write_r = (gain * content_r).to(x.dtype.element_ty).to(tl.float32)
+    write_i = (gain * content_i).to(x.dtype.element_ty).to(tl.float32)
+    new_r = ar * previous_r - ai * previous_i + write_r
+    new_i = ai * previous_r + ar * previous_i + write_i
     tl.store(last_r + batch * modes + lane, new_r, mask=mode_mask)
     tl.store(last_i + batch * modes + lane, new_i, mask=mode_mask)
     tl.store(out + batch * width + lane, tl.maximum(new_r, 0.0), mask=mode_mask)
@@ -250,49 +251,14 @@ def sparc_decode_blocked(
 
 
 def prepare_decode(module) -> None:
-    module._inference_fused = True
-    module._inference_pack = None
-    return
-
-    with torch.no_grad():
-        nu = torch.exp(module.nu_log.float()).contiguous()
-        theta = torch.exp(module.theta_log.float())
-        scale = 1.0 / math.sqrt(module.modes)
-        module._inference_pack = (
-            F.normalize(module.phase_direction.float(), dim=0).contiguous(),
-            F.normalize(module.radial_direction.float(), dim=0).contiguous(),
-            (scale * torch.tanh(module.phase_amplitude.float())).reshape(1),
-            (scale * torch.tanh(module.radial_amplitude.float())).reshape(1),
-            nu,
-            torch.cos(theta).contiguous(),
-            torch.sin(theta).contiguous(),
-            (torch.sqrt(1.0 - torch.exp(-2.0 * nu)) + 1.0e-8).contiguous(),
-        )
+    module.set_decode_backend("auto")
 
 
-def run_decode_step(module, x: torch.Tensor, state, segment_pos):
-    del segment_pos
+def run_decode_step(module, x: torch.Tensor, state):
     if module._inference_fused:
+        if not x.is_cuda:
+            raise ValueError("fused decoding requires CUDA")
         return latest_sparc_decode(module, x, state)
-    if module._inference_fused:
-        backend = module._decode_backend
-        if backend == "auto":
-            backend = "packed" if x.shape[0] == 16 else "fused"
-        if backend == "packed":
-            return sparc_decode_blocked(
-                x, *module._inference_pack, state[0], state[1],
-                block_m=1 << (module.modes - 1).bit_length(),
-            )
-        if backend.startswith("blocked"):
-            return sparc_decode_blocked(
-                x, *module._inference_pack, state[0], state[1],
-                block_m=int(backend.removeprefix("blocked")),
-            )
-        return sparc_decode(
-            x, module.phase_direction, module.radial_direction,
-            module.phase_amplitude, module.radial_amplitude,
-            module.nu_log, module.theta_log, state[0], state[1],
-        )
     eta, delta, write_r, write_i = make_scan_inputs(module, x[:, None])
     nu, theta = torch.exp(module.nu_log), torch.exp(module.theta_log)
     radius = torch.exp(-nu * torch.exp(eta[:, 0]).unsqueeze(-1))
