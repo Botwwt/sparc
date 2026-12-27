@@ -3,7 +3,7 @@ import torch
 import triton
 import triton.language as tl
 from triton.language.extra import libdevice
-from forward.scan import (
+from ..forward.scan import (
     _complex_affine_group_correct,
     _complex_affine_group_local,
     _complex_affine_group_outer,
@@ -1344,7 +1344,9 @@ class _SPARCChunkScan(torch.autograd.Function):
 
         compact_controls = precompute_shared and compact_control_cache
         saved_eta = eta.new_empty((0,)) if compact_controls else eta
-        saved_delta = delta.new_empty((0,)) if compact_controls else delta
+        # Even the shared scan needs the original proposal for each mode's
+        # retention-dependent phase and its derivative.
+        saved_delta = delta
         ctx.save_for_backward(
             saved_eta, saved_delta, nu_log, theta_log, out_r, out_i,
             exp_eta_shared, cos_delta_shared, sin_delta_shared,

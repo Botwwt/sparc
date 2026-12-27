@@ -6,7 +6,7 @@ import torch.nn.functional as F
 import triton
 import triton.language as tl
 from triton.language.extra import libdevice
-from common import SparcParameters
+from ..common import SparcParameters
 from .affine import sparc_affine_tile_scan
 from .control import (
     formal_sparc_coordinates_forward_cache,
@@ -1396,7 +1396,7 @@ def _associative_complex_scan(ar, ai, br, bi):
 
 
 def run_sequence(module, x: torch.Tensor, return_cache: bool = False):
-    from backward.scan import (
+    from ..backward.scan import (
         complex_scan,
         sparc_scan,
         sparc_scan_precomputed_decay,
@@ -1470,8 +1470,9 @@ def run_sequence(module, x: torch.Tensor, return_cache: bool = False):
         write_r = write_i = x.new_empty((0,))
     else:
         eta, delta, write_r, write_i = make_scan_inputs(module, x)
-    if return_cache:
-        if module.modes <= 512:
+    if return_cache and backend != "framework_eager":
+        # The short scan with a final state is inference-only.
+        if module.modes <= 512 and not torch.is_grad_enabled():
             out_r, out_i, last_r, last_i = sparc_scan_with_last(
                 eta, delta, module.nu_log, module.theta_log, write_r, write_i
             )

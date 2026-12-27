@@ -1,9 +1,5 @@
-from pathlib import Path
-import sys
 import jax
 import jax.numpy as jnp
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sparc import BPTTConfig, SPARCSequenceClassifier, create_bptt_state
 from sparc.training.bptt import classification_update
@@ -21,9 +17,7 @@ def main():
         dropout_rate=0.1,
         training=True,
     )
-    inputs = jax.random.normal(
-        jax.random.PRNGKey(0), (batch_size, sequence_length, 1)
-    )
+    inputs = jax.random.normal(jax.random.PRNGKey(0), (batch_size, sequence_length, 1))
     labels = jnp.arange(batch_size) % class_count
     variables = model.init(
         {"params": jax.random.PRNGKey(1), "dropout": jax.random.PRNGKey(2)},

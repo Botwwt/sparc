@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sparc-recurrence"
+version = "0.1.0"
+description = "Shared Phase and Retention Control for Efficient Adaptive Spectral Recurrence"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+jax = [
+    "jax==0.4.38",
+    "flax==0.10.2",
+    "optax==0.2.4",
+    "numpy==1.26.4",
+]
+gpu = [
+    "torch==2.4.0",
+    "triton==3.0.0",
+    "numpy==1.26.4",
+]
+test = ["pytest>=8", "numpy>=1.26"]
+
+[project.urls]
+Repository = "https://github.com/Botwwt/sparc"
+
+[tool.setuptools.packages.find]
+include = ["sparc", "sparc.*", "sparc_gpu", "sparc_gpu.*"]
+namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_jax.py" = ["E402"]
+"tests/test_ucr.py" = ["E402"]

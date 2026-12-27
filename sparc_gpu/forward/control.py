@@ -37,7 +37,7 @@ def _formal_coordinate_forward(
     tl.store(eta + offset, SCALE * radial_strength * radial_coordinate, mask=mask)
 
 def formal_sparc_coordinates(projected, phase_amplitude, radial_amplitude, modes):
-    from backward.control import _FormalSPARCCoordinates
+    from ..backward.control import _FormalSPARCCoordinates
     return _FormalSPARCCoordinates.apply(
         projected, phase_amplitude, radial_amplitude, int(modes)
     )
@@ -65,7 +65,7 @@ def formal_sparc_controller_recompute(
     x, phase_direction, radial_direction,
     phase_amplitude, radial_amplitude, modes,
 ):
-    from backward.control import _FormalSPARCControllerRecompute
+    from ..backward.control import _FormalSPARCControllerRecompute
     return _FormalSPARCControllerRecompute.apply(
         x, phase_direction, radial_direction,
         phase_amplitude, radial_amplitude, int(modes),
@@ -106,7 +106,7 @@ def _controller_reduce(partial, bias, output,
 def shared_controller_projection(
     x: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor
 ) -> torch.Tensor:
-    from backward.control import _SharedControllerProjection
+    from ..backward.control import _SharedControllerProjection
     return _SharedControllerProjection.apply(x, weight, bias)
 
 
@@ -115,14 +115,14 @@ def shared_controller_projection(
 def reference_controller_projection_recompute(
     x: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor
 ) -> torch.Tensor:
-    from backward.control import _ReferenceControllerRecompute
+    from ..backward.control import _ReferenceControllerRecompute
     return _ReferenceControllerRecompute.apply(x, weight, bias)
 
 
 def reference_forward_triton_backward(
     x: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor
 ) -> torch.Tensor:
-    from backward.control import _ReferenceForwardTritonBackward
+    from ..backward.control import _ReferenceForwardTritonBackward
     return _ReferenceForwardTritonBackward.apply(x, weight, bias)
 
 
@@ -141,7 +141,7 @@ def make_controls(module, x: torch.Tensor):
 def make_scan_inputs(module, x: torch.Tensor):
     eta, delta = make_controls(module, x)
     if x.is_cuda:
-        from backward.control import latest_sparc_write
+        from ..backward.control import latest_sparc_write
         write_r, write_i = latest_sparc_write(
             x, eta, delta, module.nu_log, module.write_log_gain,
             module.write_phase_response, module.write_radial_response,

@@ -3,7 +3,7 @@ import torch
 import triton
 import triton.language as tl
 
-from forward.affine import (
+from ..forward.affine import (
     _local_affine_replay,
     _local_affine_summary,
     _reduce_three_shared,
