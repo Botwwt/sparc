@@ -4,6 +4,41 @@
 
 Run these commands from the repository root after installing the [JAX dependencies](../README.md#installation).
 
+## Training and scoring
+
+The [runner](../experiments/reproduce.py) trains SPARC for the full budget on one task at a time. For a small check, use the single-run commands in the task guides.
+
+| Suite | Preparation | Default seeds | Scores per run |
+| --- | --- | --- | --- |
+| PPO | [Install the environments](ppo.md) | 42, 43, 44 | Mean raw return over the last 100 training rollouts. POPGym also evaluates the frozen policy in 64 fresh games. |
+| Classification | [Prepare a local dataset](classification.md) | 42, 43, 44 | Test accuracy at the final update |
+| LRA | [Prepare a task](lra.md) | 42 | Test accuracy of the checkpoint chosen on the validation split |
+
+Use the same seed list and output root to resume a batch of runs. The runner restores existing checkpoints and starts any missing seeds.
+
+```sh
+python -m experiments.reproduce ppo --task repeatfirst --seeds 42 43 44 --resume
+python -m experiments.reproduce classification --data data/FordA.npz --resume
+python -m experiments.reproduce lra --task image --data data/lra --resume
+```
+
+By default, checkpoints and per-run metrics stay under `runs/<suite>/<task>/<seed>/`. Choose a different root with `--output`. Each task's `summary.json` stores per-seed measurements and the mean of each metric, with sample standard deviations for multiple seeds. Accuracy is expressed as a percentage in the summary. Training returns and frozen returns are aggregated separately. A missing or nonfinite score stops aggregation.
+
+For a local TSV dataset outside the paper suite, `python evals/ucr.py data/Example` reads `Example_TRAIN.tsv` and `Example_TEST.tsv`. This example samples with replacement. The classification runner uses a fresh permutation each epoch.
+
+## Credit assignment
+
+The [per-draw experiment](cards.md) updates a small policy at each scored observation. The [terminal experiment](terminal.md) gives the policy a single reward at the final observation. Both use the JAX extra.
+
+For the double-precision gradient checks, install NumPy and PyTorch on CPU. Run from the repository root.
+
+```sh
+python -m evals.trace_check
+python -m evals.delayed_cue
+```
+
+The first command compares forward sensitivities with serial and tree-ordered BPTT, including episode resets. The second changes only the opening cue and measures surviving separation and credit at the same weights. Both write under `runs/diagnostics/` by default.
+
 ## Phase sensitivity
 
 ```bash
@@ -17,43 +52,3 @@ The [script](../evals/phase_sensitivity.py) follows a mode for one lifetime. It 
 - `radians_per_unit_proposal` is the accumulated rotation of a write present before the first step when the proposal is one throughout.
 
 For a recorded trajectory, call `worst_case(rho, gain, epsilon)` with one-dimensional arrays of equal length. It returns the maximum displacement and a perturbation that attains it. The test constructs the complex transition products independently, including trajectories with varying signs, zero gains and saturated half-turns.
-
-## Time series classification
-
-[evals/ucr.py](../evals/ucr.py) accepts a local univariate UCR dataset. Keep the original train and test split.
-
-```text
-data/
-└── FordA/
-    ├── FordA_TRAIN.tsv
-    └── FordA_TEST.tsv
-```
-
-Each row must contain a numeric class label followed by a fixed number of tab-separated samples, with no header or missing values. The directory name determines both filenames. The runner derives the label vocabulary, mean and standard deviation from the training split.
-
-```bash
-python evals/ucr.py data/FordA --seed 42 --width 64 --batch-size 32 --steps 20000
-```
-
-For a short installation check, use `--steps 2 --width 8 --batch-size 4`. The runner still evaluates the entire test split.
-
-| Setting | Default |
-| --- | --- |
-| Architecture | Four residual layers, 64 complex modes per layer |
-| Dropout | 0.1 during training, disabled for evaluation |
-| Training | 20,000 updates, 32 examples sampled with replacement |
-| Learning rate | Warm up over the first 10% of steps from 0.000001 to 0.00195, then cosine decay |
-| Recurrent parameters | Adam at one quarter of the base schedule |
-| Other parameters | AdamW with 0.05 weight decay |
-
-Each invocation emits one JSON object including the dataset, seed, configuration, final minibatch loss and final test accuracy. `test_accuracy` is a fraction. To report a percentage over independent runs, multiply each fraction by 100, then compute the mean and sample standard deviation. Keep the seeds and individual runs with the summary.
-
-## What the examples cover
-
-| Paper setting | Included here | Metric |
-| --- | --- | --- |
-| Online control, Tables 1 and 2 | [Actor–critic and immediate RTRL updates](../examples/online_control_rtrl.py) on generated inputs | The example prints its loss. The paper averages training return over the final 100 PPO rollouts per run. |
-| Sequence classification, Table 4 | [Full BPTT example](../examples/sequence_classification.py) and [UCR training](../evals/ucr.py) | Final test accuracy for the selected UCR dataset |
-| Mixer efficiency, Figure 5 | [Single-device SPARC benchmark](../benchmarks/benchmark_mixer.py) | [Median latency and throughput](gpu.md#timing-protocol) |
-
-The repository provides layers, training primitives and the UCR runner. The full PPO, permuted MNIST, Long Range Arena and baseline training pipelines, datasets and pretrained checkpoints are outside this release.

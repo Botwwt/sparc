@@ -37,13 +37,17 @@ The implementation stores the log write gain at neutral controls. For base reten
 
 The [RTRL update](../sparc/training/rtrl.py) propagates recurrent parameter derivatives alongside the state. The trace holds `H * (4 * D + 7)` complex entries per example, independent of sequence length. Each shared head still has a separate sensitivity for each mode. The custom backward rule contracts those traces and differentiates the current input locally.
 
-At fixed inputs and weights, recurrent gradients match full unrolling. After an optimizer step the carried trace reflects earlier parameter values. [The online example](../examples/online_control_rtrl.py) updates immediately using sample targets. PPO rollout collection and minibatch reuse require a separate training loop.
+At fixed inputs and weights, recurrent gradients match full unrolling. After an optimizer step the carried trace reflects earlier parameter values. [The online example](../examples/online_control_rtrl.py) updates immediately using sample targets. The [PPO runner](ppo.md) collects rollouts and caches incoming sensitivities for minibatch updates.
 
 ## Parallel classification
 
 [SPARCSequenceLayer](../sparc/layers.py) maps `[B, T, D]` to `[B, T, D]`. A prefix scan composes the transitions in temporal order. A learned readout projects the complex states back to the model width and adds a skip connection.
 
-[SPARCSequenceClassifier](../sparc/networks/sequence_classifier.py) adds an input embedding, residual layers and a pooled classification head. The [BPTT utilities](../sparc/training/bptt.py) apply Adam to the recurrent parameters and AdamW to the remaining weights. [The UCR runner](../evals/ucr.py) shows how to initialize once, update under `jax.jit` and disable dropout at test time.
+[SPARCSequenceClassifier](../sparc/networks/sequence_classifier.py) adds an input embedding, residual layers and a pooled classification head. The [BPTT utilities](../sparc/training/bptt.py) apply Adam to the recurrent parameters and AdamW to the remaining weights. [The classification runner](../experiments/classification/runner.py) shows how to initialize once, update under `jax.jit` and disable dropout at test time.
+
+## Running on an accelerator
+
+For a compatible Linux CUDA 12 installation, add `"jax[cuda12]==0.4.38"` to the installation command. Check the active backend with `python -c "import jax; print(jax.devices())"`. The [Triton mixer](gpu.md) uses a separate PyTorch environment.
 
 ## Numerical checks
 

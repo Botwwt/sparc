@@ -1,4 +1,4 @@
-"""Train SPARC on a univariate UCR dataset and report final test accuracy."""
+"""Minimal TSV example with replacement sampling. For paper runs use experiments.classification."""
 
 import argparse
 import json

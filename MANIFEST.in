@@ -5,3 +5,4 @@ recursive-include examples *.py
 recursive-include benchmarks *.py
 recursive-include evals *.py
 recursive-include tests *.py
+recursive-include experiments *.py

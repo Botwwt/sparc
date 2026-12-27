@@ -19,8 +19,14 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: python -m pip install ".[jax,test]"
-      - run: python -m pytest -q tests/test_jax.py tests/test_phase_sensitivity.py tests/test_ucr.py
-      - run: python examples/online_control_rtrl.py
-      - run: python examples/sequence_classification.py
-      - run: python evals/phase_sensitivity.py
+      - run: python -m pip install ".[jax,ppo,test]"
+      - run: python -m pytest -q tests --ignore=tests/test_gpu.py
+      - run: python -m experiments.reproduce --help
+      - run: python -m experiments.cards.online --help
+      - run: python -m experiments.cards.terminal --help
+      - run: python -m experiments.ppo.train --help
+      - run: python -m experiments.lra.train --help
+      - run: python -m experiments.classification train --help
+      - run: python examples/online_control_rtrl.py > /dev/null
+      - run: python examples/sequence_classification.py > /dev/null
+      - run: python evals/phase_sensitivity.py > /dev/null

@@ -4,28 +4,24 @@
 
 Wentao Wang, Hengyu Zhong, Yunhan Jiang, Jialiang An, Xutao Mao, Meng Lu
 
-SPARC shares two signals across complex recurrent modes. One controls retention. Each mode scales the proposed phase correction by its current amplitude loss, $1-\rho_t$. The same recurrence supports online RTRL and parallel full BPTT.
-
 ![SPARC layer, online RTRL and parallel BPTT](assets/overview.png)
 
 ## Installation
 
-Use Python 3.11 or 3.12 from the repository root. Install the extras for the implementation you need.
+Use Python 3.11 or 3.12. For Brax on Linux, install `.[jax,ppo,control,test]`.
 
-```bash
-python -m pip install -e ".[jax,test]"  # JAX and Flax
-python -m pip install -e ".[gpu,test]"  # PyTorch and Triton on Linux with CUDA
+```sh
+python -m pip install -e ".[jax,ppo,test]"
 ```
 
-## Run
+## Reproduce
 
-| Entry point | Command |
+Prepare the data using the linked guides, then run one task at a time.
+
+| Guide | Train and evaluate SPARC |
 | --- | --- |
-| [Online RTRL](docs/jax.md) | `python examples/online_control_rtrl.py` |
-| [Full BPTT](docs/jax.md) | `python examples/sequence_classification.py` |
-| [Phase sensitivity](docs/evaluation.md) | `python evals/phase_sensitivity.py` |
-| [UCR classification](docs/evaluation.md) | `python evals/ucr.py data/FordA --seed 42` |
-| [Cached inference](docs/gpu.md) | `python examples/mixer.py` |
-| [GPU benchmark](docs/gpu.md#timing-protocol) | `python benchmarks/benchmark_mixer.py --mode forward-backward` |
+| [POPGym and position-only control](docs/ppo.md) | `python -m experiments.reproduce ppo --task repeatfirst` |
+| [Time series and sequential images](docs/classification.md) | `python -m experiments.reproduce classification --data data/FordA.npz` |
+| [Long Range Arena](docs/lra.md) | `python -m experiments.reproduce lra --task image` |
 
-Run `python -m pytest -q` to check the installed implementations. See [CITATION.cff](CITATION.cff) for citation metadata.
+[Per-draw RTRL](docs/cards.md) · [Terminal rewards](docs/terminal.md) · [Seeds and evaluation](docs/evaluation.md) · [JAX](docs/jax.md) · [PyTorch and Triton](docs/gpu.md) · [Citation](CITATION.cff)
